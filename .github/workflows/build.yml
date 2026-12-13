@@ -1,0 +1,32 @@
+name: Build Debug APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+      - name: Python tests
+        run: |
+          python tests/test_tust_cas.py
+          python tests/test_tust_bridge.py
+      - name: Build APK
+        env:
+          CHAQUOPY_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: bash gradlew :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TustCampus-debug
+          path: app/build/outputs/apk/debug/*.apk
