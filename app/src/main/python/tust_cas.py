@@ -91,6 +91,13 @@ def configure(cookie_dir):
     _opener = None
 
 
+def reset_session():
+    """丢弃内存中的 Cookie 会话，下次请求从磁盘重新加载。"""
+    global _jar, _opener
+    _jar = None
+    _opener = None
+
+
 def _session():
     global _jar, _opener
     if _opener is not None:

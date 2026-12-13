@@ -127,6 +127,19 @@ private fun LoginScreen(
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
+    var browserLogin by remember { mutableStateOf(false) }
+
+    if (browserLogin) {
+        BrowserLoginScreen(onBack = { browserLogin = false }, onCookies = { cookies ->
+            scope.launch {
+                loading = true
+                runCatching { repository.completeBrowserLogin(account.trim(), cookies); onSuccess(account.trim()) }
+                    .onFailure { browserLogin = false; message = it.message ?: "浏览器登录失败" }
+                loading = false
+            }
+        })
+        return
+    }
 
     fun submitLogin() {
         if (account.isBlank() || password.isBlank() || loading) return
@@ -139,7 +152,10 @@ private fun LoginScreen(
                     mfaType = result.typeName
                     mobile = ""
                 }
-                is TustLoginResult.NeedCaptcha -> message = result.message
+                is TustLoginResult.NeedCaptcha -> {
+                    message = result.message
+                    browserLogin = true
+                }
                 is TustLoginResult.Failure -> message = result.message
             }
             loading = false
@@ -256,6 +272,11 @@ private fun LoginScreen(
                             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                             else Text("登录")
                         }
+                        OutlinedButton(
+                            onClick = { browserLogin = true },
+                            enabled = account.isNotBlank() && !loading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("使用浏览器登录") }
                     } else {
                         Text("安全验证", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(

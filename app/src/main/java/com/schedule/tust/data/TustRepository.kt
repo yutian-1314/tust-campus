@@ -71,6 +71,23 @@ class TustRepository(context: Context) {
         }
     }
 
+    suspend fun completeBrowserLogin(account: String, cookies: Map<String, String>): Boolean = withContext(Dispatchers.IO) {
+        check(cookies.keys.any { it.equals("CASTGC", true) }) { "浏览器登录尚未完成，请先完成统一身份认证" }
+        val dir = java.io.File(appContext.filesDir, "cas_session").apply { mkdirs() }
+        val target = java.io.File(dir, "cas_cookies.lwp")
+        val temp = java.io.File(dir, "cas_cookies.lwp.tmp")
+        val lines = cookies.map { (key, value) ->
+            val domain = if (key.contains("@jw:")) ".jwxtxs.tust.edu.cn" else ".id.tust.edu.cn"
+            val name = key.substringAfter("@jw:").substringBefore("=")
+            "#HttpOnly_$domain\tTRUE\t/\tTRUE\t0\t$name\t$value"
+        }
+        temp.writeText("# Netscape HTTP Cookie File\n" + lines.joinToString("\n") + "\n")
+        if (!temp.renameTo(target)) target.writeText(temp.readText())
+        objectCall("reload_cookies")
+        prefs.edit { putString("account", account) }
+        true
+    }
+
     suspend fun sendMfaCode(): JSONObject = withContext(Dispatchers.IO) {
         objectCall("mfa_send_code", "sms")
     }

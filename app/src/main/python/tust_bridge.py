@@ -45,6 +45,12 @@ def configure(cookie_dir):
     return _ok()
 
 
+def reload_cookies():
+    """WebView 登录写回 Cookie 后，重置 Python 内存会话。"""
+    cas.reset_session()
+    return _ok()
+
+
 def login(account, password):
     """密码登录。需要多因子时返回 need_mfa，由 App 继续发码/提交。"""
     return cas.login(account, password, service=JW_SERVICE)
